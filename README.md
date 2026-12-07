@@ -33,6 +33,9 @@ algorithms/
   parallel_search.py  quantitative parallel search (Appendix E): closed-form
                       rates + GR0 Monte-Carlo model vs the paper's Fig S7c/S8c
 scripts/              fast/diagnostic entry points
+  llm_discovery_demo.py  lightweight multi-agent discovery demo (paper Sec 1.2):
+                      frozen spec -> Qwen4 proposer -> QHL verifier -> critic
+                      audit -> wiki-style log of the best verified solution
 tests/test_core.py    32 assertions over the library and both algorithms
 results/              verification logs produced on an RTX 4090 workstation
 paper_src/paper.pdf   the paper (for offline reference)
@@ -49,6 +52,7 @@ PYTHONPATH=. python scripts/arcsin_fast.py    # classical spec + arithmetic
 PYTHONPATH=. python -m algorithms.arcsin      # full arcsin self-test
 PYTHONPATH=. python -m algorithms.grover      # Grover verification + WG convergence
 PYTHONPATH=. python -m algorithms.parallel_search  # Appendix E quantitative search
+PYTHONPATH=. python scripts/llm_discovery_demo.py  # multi-agent demo (needs the local Qwen4 server)
 ```
 
 ## Verification evidence (RTX 4090, numpy 2.3.5)
@@ -67,6 +71,7 @@ All numbers below come from actual runs; raw logs are in `results/`.
 | Parallel search: r_BBHT 0.878567, r_GW grid 0.9422 -> 0.9975, anchors 0.942/0.997 | all PASS (Eq. 8/9/10) | `results/parallel_search.log` |
 | Find-Any headline: r_GW(1024)/r_WG = 1.2189 | paper: up to 1.22x, PASS | `results/parallel_search.log` |
 | Find-All headline: GR0 corner (1024,1024) = 0.0604 vs paper 0.06; ratio 2.516 vs 2.57 | in rounding band [2.50, 3.00], PASS | `results/parallel_search.log` |
+| LLM multi-agent discovery demo (Qwen4 proposer + QHL verifier + critic + wiki) | 5/5 assertions PASS; proposer found k=3 (P=0.9613 >= 0.95, 3 queries) in round 1; verifier self-check rejects k=2 (0.9084) and k=4 (0.5817) | `results/llm_discovery.log` |
 
 ## Honest disclosures
 
@@ -101,7 +106,17 @@ All numbers below come from actual runs; raw logs are in `results/`.
    The 2.57x headline's exact cell is not uniquely identifiable from the
    2-decimal grid; the rounding-consistent band is [2.50, 3.00] and our model
    corner ratio 2.516 lies inside it.
-5. **Not yet included:** the LLM multi-agent discovery demo.
+5. **The LLM demo is a lightweight stand-in, not the paper's discovery run.**
+   The paper's pipeline runs Gemini agents against the Lean library at research
+   scale (virtual conferences, wikis, cross-team lineage). This demo reproduces
+   the same closed loop at toy scale: a frozen specification (N=16, one marked
+   entry, P >= 0.95), a Qwen4 proposer whose only free choice is the Grover
+   iteration count k, the deterministic QHL verifier as referee (the agents
+   cannot touch the spec or the verdict), a critic that audits the final
+   solution, and a wiki-style log of the best verified solution. In the
+   recorded run the proposer found k=3 in round 1; the error-feedback path is
+   exercised by the verifier self-check (k=2 and k=4 are rejected) rather than
+   by a live rejection, since the model solved the task immediately.
 
 ## License
 
