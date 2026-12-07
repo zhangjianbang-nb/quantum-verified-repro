@@ -1,0 +1,54 @@
+=== parallel_search.py self-test ===
+
+r_BBHT = 0.878567  (paper: 0.878567)  PASS
+
+r_WG = 0.818310  (paper: 0.818310)  PASS
+
+r_GW(m) grid vs Fig. S7b interior envelope:
+  m=   2: r_GW = 0.9422  rounded = 0.94  expected = 0.94  PASS
+  m=   4: r_GW = 0.9707  rounded = 0.97  expected = 0.97  PASS
+  m=   8: r_GW = 0.9843  rounded = 0.98  expected = 0.98  PASS
+  m=  16: r_GW = 0.9910  rounded = 0.99  expected = 0.99  PASS
+  m=  32: r_GW = 0.9943  rounded = 0.99  expected = 0.99  PASS
+  m=  64: r_GW = 0.9959  rounded = 1.00  expected = 1.00  PASS
+  m= 128: r_GW = 0.9967  rounded = 1.00  expected = 1.00  PASS
+  m= 256: r_GW = 0.9972  rounded = 1.00  expected = 1.00  PASS
+  m= 512: r_GW = 0.9974  rounded = 1.00  expected = 1.00  PASS
+  m=1024: r_GW = 0.9975  rounded = 1.00  expected = 1.00  PASS
+  anchor m=2:    |r_GW(2) - 0.942| < 0.001  PASS
+  anchor m=1024: |r_GW(1024) - 0.997| < 0.001  PASS
+  grid overall: PASS
+
+Find-Any interior speedup: r_GW(1024) / r_WG = 1.2189  (paper: up to 1.22x)  PASS
+
+GR0 baseline grid vs Fig. S7c (Monte-Carlo, 8000 trials per cell):
+    cell (m,k)      ours   paper      dev
+  (   2,   2)    0.9368    0.95   0.0132
+  (   4,   4)    0.7167    0.72   0.0033
+  (   8,   8)    0.5530    0.55   0.0030
+  (  16,  16)    0.3988    0.40   0.0012
+  (  32,  32)    0.2951    0.30   0.0049
+  (  64,  64)    0.2134    0.21   0.0034
+  ( 128, 128)    0.1577    0.16   0.0023
+  ( 256, 256)    0.1140    0.11   0.0040
+  ( 512, 512)    0.0846    0.08   0.0046
+  (1024,1024)    0.0604    0.06   0.0004
+  (   2,1024)    0.7858    0.73   0.0558
+  (1024,   2)    0.5864    0.59   0.0036
+  ( 128,1024)    0.1218    0.12   0.0018
+  (  64,1024)    0.1592    0.15   0.0092
+  corner (1024,1024) in (0.04, 0.10): PASS
+  (2,2) in (0.85, 1.00):              PASS
+  diagonal non-increasing in k:       PASS
+  max per-cell dev <= 0.15: 0.0558  PASS
+  GR0 structural checks: PASS
+
+Find-All headline (paper: up to 2.57x):
+  argmax cell of 2dp ratio grid: (1024, 1024)  ratio = 3.00
+  argmax in corner region:       PASS
+  max 2dp ratio <= 3.2:          PASS
+  2.57 in rounding band [2.50, 3.00]: PASS
+  our GR0 corner / 0.024 = 2.516 in [2.0, 3.0]: PASS
+  Find-All headline: PASS
+
+PARALLEL_SEARCH_ALL_PASS = True

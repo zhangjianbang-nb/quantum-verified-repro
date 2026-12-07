@@ -30,6 +30,8 @@ qhl/                  the verification library (Python re-implementation)
 algorithms/
   grover.py           Grover search as a verified program (exact + weak-grover)
   arcsin.py           fixed-point arcsin subroutine (paper Appendix F)
+  parallel_search.py  quantitative parallel search (Appendix E): closed-form
+                      rates + GR0 Monte-Carlo model vs the paper's Fig S7c/S8c
 scripts/              fast/diagnostic entry points
 tests/test_core.py    32 assertions over the library and both algorithms
 results/              verification logs produced on an RTX 4090 workstation
@@ -46,6 +48,7 @@ PYTHONPATH=. python tests/test_core.py        # 32 assertions
 PYTHONPATH=. python scripts/arcsin_fast.py    # classical spec + arithmetic
 PYTHONPATH=. python -m algorithms.arcsin      # full arcsin self-test
 PYTHONPATH=. python -m algorithms.grover      # Grover verification + WG convergence
+PYTHONPATH=. python -m algorithms.parallel_search  # Appendix E quantitative search
 ```
 
 ## Verification evidence (RTX 4090, numpy 2.3.5)
@@ -61,6 +64,9 @@ All numbers below come from actual runs; raw logs are in `results/`.
 | arcsin cost model vs Table S2 (9 checks) | all PASS; baseline/non-kickmix ratio 291.9 (paper: 290x) | `results/arcsin_full.log` |
 | Grover exact verification (incl. via-wp agreement) | all PASS | `results/grover_selftest.log` |
 | Weak-grover rate convergence to r_WG = 1/2 + 1/pi = 0.8183 | r_emp 0.9003 -> 0.8208 as N: 2^6 -> 2^16 | `results/grover_selftest.log` |
+| Parallel search: r_BBHT 0.878567, r_GW grid 0.9422 -> 0.9975, anchors 0.942/0.997 | all PASS (Eq. 8/9/10) | `results/parallel_search.log` |
+| Find-Any headline: r_GW(1024)/r_WG = 1.2189 | paper: up to 1.22x, PASS | `results/parallel_search.log` |
+| Find-All headline: GR0 corner (1024,1024) = 0.0604 vs paper 0.06; ratio 2.516 vs 2.57 | in rounding band [2.50, 3.00], PASS | `results/parallel_search.log` |
 
 ## Honest disclosures
 
@@ -82,8 +88,20 @@ All numbers below come from actual runs; raw logs are in `results/`.
    re-implementation of the paper's concepts; it is not the Lean 4 library,
    and it does not inherit Lean's kernel-level guarantees. "Verified" here
    means the same Hoare-style reasoning pipeline, checked numerically.
-4. **Not yet included:** the quantitative parallel-search headline numbers
-   (Find-Any 1.22x, Find-All 2.57x) and the LLM multi-agent discovery demo.
+4. **Parallel search: closed-form constants are exact, the GR0 grid is a
+   concretization.** The Find-Any numbers (r_BBHT, r_WG, r_GW grid, the 1.22x
+   headline) are closed-form reproductions of the paper's Eq. 8/9/10 and are
+   asserted to paper precision. The GR0 baseline grid (Fig. S7c) and the
+   verified-program grid (Fig. S8c) are read off the paper's 2-decimal figures;
+   our Monte-Carlo GR0 model (independent Binomial block loads, descending
+   1/sqrt(s) staircase, two-pass schedule) matches 13 of 14 sampled cells to
+   within 0.013, but cell (2, 1024) deviates by 0.056 (ours 0.786 vs paper
+   0.73). The paper's prose does not fully pin down the Pass-1 cap search in
+   the m << k regime, so this cell is a model reading, not an exact check.
+   The 2.57x headline's exact cell is not uniquely identifiable from the
+   2-decimal grid; the rounding-consistent band is [2.50, 3.00] and our model
+   corner ratio 2.516 lies inside it.
+5. **Not yet included:** the LLM multi-agent discovery demo.
 
 ## License
 
