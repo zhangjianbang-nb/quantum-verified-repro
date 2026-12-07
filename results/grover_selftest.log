@@ -1,0 +1,53 @@
+[grover] exact cases (N=4 k=1 j=1 ; N=8 k=2 j=1):
+  PASS  N=4 k=1 j=1  triple_forward
+  PASS  N=4 k=1 j=1  triple_via_wp_agrees
+  PASS  N=4 k=1 j=1  wp_duality_body
+  PASS  N=4 k=1 j=1  oracle_cost_j
+  PASS  N=4 k=1 j=1  cost_consistency
+  PASS  N=4 k=1 j=1  terminates_trace_1
+  PASS  N=8 k=2 j=1  triple_forward
+  PASS  N=8 k=2 j=1  triple_via_wp_agrees
+  PASS  N=8 k=2 j=1  wp_duality_body
+  PASS  N=8 k=2 j=1  oracle_cost_j
+  PASS  N=8 k=2 j=1  cost_consistency
+  PASS  N=8 k=2 j=1  terminates_trace_1
+[grover] WG explicit program (N=4, k=1 and k=2):
+  PASS  k=1  kraus_instrument_is_I
+  PASS  k=1  triple_forward_holds
+  INFO  k=1  triple_forward_max_gap = -1.2212453270876722e-15
+  PASS  k=1  triple_via_wp_agrees
+  PASS  k=1  oracle_cost_matches_sim
+  INFO  k=1  oracle_cost_value = 1.9292929292929275
+  INFO  k=1  oracle_cost_sim = 1.9292929292929095
+  INFO  k=1  geometric_2_over_kappa = 2.0202020202020203
+  PASS  k=1  cost_consistency
+  PASS  k=1  final_support_on_marked
+  INFO  k=1  final_trace = 0.9999999999999988
+  PASS  k=2  kraus_instrument_is_I
+  PASS  k=2  triple_forward_holds
+  INFO  k=2  triple_forward_max_gap = -9.658940314238862e-15
+  PASS  k=2  triple_via_wp_agrees
+  PASS  k=2  oracle_cost_matches_sim
+  INFO  k=2  oracle_cost_value = 1.520202020202005
+  INFO  k=2  oracle_cost_sim = 1.5202020202020048
+  INFO  k=2  geometric_2_over_kappa = 2.0202020202020203
+  PASS  k=2  cost_consistency
+  PASS  k=2  final_support_on_marked
+  INFO  k=2  final_trace = 0.9999999999999903
+[grover] WG calibration (exact vs paper kappa ~ 8 sqrt(k/N)):
+  N=2^6 k=1: kappa_exact=0.649174  kappa_paper=1.000000  ratio=0.6492
+  N=2^8 k=1: kappa_exact=0.396873  kappa_paper=0.500000  ratio=0.7937
+  N=2^10 k=1: kappa_exact=0.221740  kappa_paper=0.250000  ratio=0.8870
+  N=2^8 k=2: kappa_exact=0.514852  kappa_paper=0.707107  ratio=0.7281
+  N=2^8 k=4: kappa_exact=0.649174  kappa_paper=1.000000  ratio=0.6492
+  N=2^10 k=8: kappa_exact=0.514852  kappa_paper=0.707107  ratio=0.7281
+  N=4 k=1: exact calibration invalid (k/N=0.25 > sin^2(pi/8)); paper kappa fallback used  [as expected]
+[grover] WG simulation (expected depth vs reference scale, converging to r_WG):
+  N=2^ 6 k=1: j0=   3 E[rounds]=    2.66 E[depth]=    5.66 D_std=    6.28 r_emp=0.9003  (r_WG=0.8183)
+  N=2^ 8 k=1: j0=   6 E[rounds]=    4.80 E[depth]=   10.80 D_std=   12.57 r_emp=0.8592  (r_WG=0.8183)
+  N=2^10 k=1: j0=  12 E[rounds]=    9.09 E[depth]=   21.09 D_std=   25.13 r_emp=0.8391  (r_WG=0.8183)
+  N=2^12 k=1: j0=  25 E[rounds]=   16.63 E[depth]=   41.63 D_std=   50.27 r_emp=0.8283  (r_WG=0.8183)
+  N=2^14 k=1: j0=  50 E[rounds]=   32.77 E[depth]=   82.77 D_std=  100.53 r_emp=0.8233  (r_WG=0.8183)
+  N=2^16 k=1: j0= 100 E[rounds]=   65.03 E[depth]=  165.03 D_std=  201.06 r_emp=0.8208  (r_WG=0.8183)
+
+ALL PASS

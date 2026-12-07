@@ -1,0 +1,39 @@
+[states]
+  PASS  zero_state normalized
+  PASS  density_matrix is a valid dm
+  PASS  dm_trace(|0><0|) == 1
+  PASS  <+|Z|+> == 0
+  PASS  <+|0><0||+> == 1/2
+  PASS  X rho X^dag trace preserved
+  PASS  X|0><0|X == |1><1|
+  PASS  embed_unitary is unitary
+  PASS  embed X on qubit1 maps |00>->|10>
+  PASS  partial_trace of product == factor
+[semantics]
+  PASS  initial trace == 1
+  PASS  Grover preserves trace
+  PASS  Grover lands on marked item (fidelity==1)
+  PASS  restrict keeps matching branch
+  PASS  restrict keeps non-matching branch
+  PASS  Abort -> zero trace
+  PASS  qset resets to |0>
+[wp / expect_wp duality]
+  PASS  expect_wp duality on Grover program
+  PASS  wp(X, |0><0|) == |1><1|
+  PASS  wp(measure Z, |0><0|) == |0><0|
+[hoare triples]
+  PASS  sound Grover triple verifies
+  PASS  wp-based verification agrees
+  PASS  unsound Grover triple rejected
+[circuits / resources]
+  PASS  circuit T-count == 2
+  PASS  circuit qubit_count == 2
+  PASS  circuit spacetime Q*T == 4
+  PASS  circuit is straight-line
+  PASS  circuit unitary is unitary
+  PASS  measure adds 0 to T-count
+  PASS  branch takes max T-count (1+2==3)
+  PASS  oracle cost model counts 1 query per iteration
+  PASS  costed run consistent with interp (loop)
+
+TOTAL: 32 passed, 0 failed

@@ -1,0 +1,43 @@
+======================================================================
+Fixed-Point arcsin reproduction (arXiv:2611.09822, Appendix F)
+======================================================================
+[arcsin] classical spec: 660 intervals, 16777217 grid points
+[arcsin]   max |z - arcsin| = 1.134e-07  (spec <= 1.2e-07)
+[arcsin]   positive-half max = 1.134e-07
+[arcsin]   PASS = True
+
+[arcsin] paper interval tension (F.4 disclosure):
+[arcsin]   paper first interval width      = 3.5584e-02
+[arcsin]   minimax lower bound (quadratic) = 2.351e-07  (spec 1.2e-07)
+[arcsin]   paper-440 LS fit max err        = 3.762e-07  pass=False
+[arcsin]   ours-660 LS fit max err         = 1.134e-07  pass=True
+[arcsin]   => 440 intervals + quadratic CANNOT meet the spec;
+[arcsin]      we use 660 intervals (same structure) to meet it.
+[arcsin]   tension confirmed = True
+
+[arcsin] direct arithmetic check: 144 inputs, 0 failures, PASS = True
+[arcsin] verified small program (k=4, 12 qubits):
+[arcsin]   direct arithmetic    = True (144 inputs)
+[arcsin]   wp triple holds      = True  (max gap 0.00e+00)
+[arcsin]   forward triple holds = True  (max gap 0.00e+00)
+[arcsin]   wp duality           = True
+[arcsin]   ancilla clean        = True
+[arcsin]   samples              = 4
+[arcsin]   PASS = True
+
+[arcsin] cost model (Table S2):
+[arcsin]   PASS  baseline_toffoli_sum
+[arcsin]   PASS  baseline_t_count
+[arcsin]   PASS  baseline_spacetime
+[arcsin]   PASS  kickmix_t
+[arcsin]   PASS  kickmix_spacetime
+[arcsin]   PASS  nonkickmix_t_decomp
+[arcsin]   PASS  nonkickmix_spacetime
+[arcsin]   PASS  gadgets_594
+[arcsin]   PASS  headline_290x
+[arcsin]   baseline/non-kickmix spacetime ratio = 291.9 (paper: 290x)
+[arcsin]   PASS = True
+
+======================================================================
+ARCSIN_ALL_PASS = True
+======================================================================
