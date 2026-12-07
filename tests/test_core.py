@@ -81,10 +81,16 @@ def test_states() -> None:
     # X on qubit 1 maps |00>(0) -> |10>(2).
     check("embed X on qubit1 maps |00>->|10>", approx(full @ basis_state(0, 2), basis_state(2, 2), 1e-12))
 
-    # partial_trace of a product state.
-    prod = np.kron(density_matrix(plus_state(1)), density_matrix(zero_state(1)))
-    reduced = partial_trace(prod, [0], 2)  # keep qubit 0 (LSB)
-    check("partial_trace of product == factor", approx(reduced, density_matrix(plus_state(1)), 1e-12))
+    # partial_trace of an asymmetric product state.  np.kron(A, B) places A on
+    # the higher qubit (MSB) and B on the lower qubit (LSB), so here qubit 1 is
+    # |1> and qubit 0 is |+>.  Keeping each qubit in turn must return that
+    # qubit's own factor; a symmetric product state could not detect an axis
+    # mix-up, so the two factors are deliberately different.
+    prod = np.kron(density_matrix(basis_state(1, 1)), density_matrix(plus_state(1)))
+    check("partial_trace keep=[0] == qubit-0 factor (+)",
+          approx(partial_trace(prod, [0], 2), density_matrix(plus_state(1)), 1e-12))
+    check("partial_trace keep=[1] == qubit-1 factor (|1>)",
+          approx(partial_trace(prod, [1], 2), density_matrix(basis_state(1, 1)), 1e-12))
 
 
 def test_cqstate_and_semantics() -> None:
@@ -203,7 +209,12 @@ def test_circuits_and_resources() -> None:
           .branch(lambda s: s[0] == 0,
                   [GateOp("T", (1,)), GateOp("T", (1,))],   # then-arm: 2 T
                   [GateOp("T", (1,))]))                       # else-arm: 1 T
-    check("measure adds 0 to T-count", True)  # structural; counted below
+    # A measurement contributes 0 to the T-count: the same circuit with and
+    # without a mid-circuit measure must report an identical t_count.
+    c_base = straight_line(2).gate("T", 0).gate("T", 1)   # 2 T gates, no measure
+    c_meas = c_base.measure(0, 0)                          # identical + one measure
+    check("measure adds 0 to T-count", c_meas.t_count == c_base.t_count == 2,
+          f"base={c_base.t_count} measured={c_meas.t_count}")
     # Worst-case T-count = T(0) + max(then=2, else=1) = 1 + 2 = 3.
     check("branch takes max T-count (1+2==3)", cd.t_count == 3, f"got {cd.t_count}")
 
@@ -217,24 +228,22 @@ def test_circuits_and_resources() -> None:
     cost = expected_cost(grover_iter, CQState.pure(zero_state(2), 2), cm)
     check("oracle cost model counts 1 query per iteration", approx(cost, 1.0), f"got {cost}")
 
-    # A repeat-until-success loop: expected cost == expected #iterations.
-    # Use a loop that succeeds with probability 1/2 each round (measure in X basis
-    # after H, retry on outcome 0).  Expected rounds == 2.
-    # Construct: qwhile guard(loop while var==0) body{ H; measure -> var }.
-    # Kraus for measuring in X basis: M_+ = |+><0|+|-><1| ... simpler: projective Z
-    # after H gives outcome 0/1 with prob 1/2 each on |+>.
+    # A repeat-until-success-style while loop.  The body applies H and then a
+    # projective Z measurement into classical variable 0; the loop keeps running
+    # while var0 == 0 (retry on outcome 0) and stops once outcome 1 is seen.
     mz0 = np.array([[1, 0], [0, 0]], dtype=np.complex128)
     mz1 = np.array([[0, 0], [0, 1]], dtype=np.complex128)
     h1 = H
-    # body: apply H then measure Z into var 0.  Loop while var0 == 0 (retry on 0).
     body = seq(Apply(h1), Measure(0, (mz0, mz1)))
     loop = QWhile(guard=lambda s: len(s) == 0 or s[0] == 0, body=body)
-    # Start in |+> so the first measurement gives 0/1 with prob 1/2.
+    # Start in |+>.  Because the body applies H first, the state fed to the
+    # measurement is H|+> = |0>, so the first round measures 0 with certainty
+    # (the loop continues); from the second round on the state fed to the
+    # measurement is H|0> = |+>, giving outcome 0/1 with probability 1/2 each.
+    # This check does NOT assert a specific expected round count; it only
+    # verifies that the cost-accumulating semantics agrees branch-for-branch
+    # with the plain forward semantics (interp).
     start = CQState.pure(plus_state(1), 1)
-    # NOTE: after the first measurement var0 is set; the guard re-checks it.
-    # Expected number of iterations is geometric with p=1/2 -> 2.  We charge the
-    # measurement 0 and count via a unitary that is 'the oracle'; instead just
-    # verify costed_run is consistent with interp (the real correctness check).
     consistent = costed_run_consistent(loop, start, CostModel())
     check("costed run consistent with interp (loop)", consistent)
 

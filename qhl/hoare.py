@@ -152,8 +152,15 @@ def realizes_clean_subroutine(program: QProg, unitary: np.ndarray, n_qubits: int
         # Only consider inputs whose ancillas start clean.
         if dm_trace(delta.restrict_to_zero_ancilla(ancilla_qubits)) < 1e-9:
             continue
-        # (a) ancillas returned to |0>: compare restricted post-state mass.
-        post_actual = interp(program, delta).restrict_to_zero_ancilla(ancilla_qubits)
+        # (a) ancillas returned to |0>: the actual program must not leak any
+        # mass outside the zero-ancilla slice.  If it leaves an ancilla in |1>,
+        # the projected state has strictly less trace than the full post-state.
+        post_full = interp(program, delta)
+        post_actual = post_full.restrict_to_zero_ancilla(ancilla_qubits)
+        leak = abs(dm_trace(post_actual) - dm_trace(post_full))
+        if leak > 1e-6:
+            violations.append((i, dm_trace(post_actual), dm_trace(post_full)))
+        # (b) reference for the target-action probes below.
         post_ideal = interp(Seq(QSet(), Apply(full_u)), delta).restrict_to_zero_ancilla(ancilla_qubits)
         # (b) action equality via expectation against a set of probe observables.
         for probe in _probe_observables(n_qubits, target_qubits):

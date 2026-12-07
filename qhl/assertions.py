@@ -23,7 +23,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from .states import CQState, Store, dm_expect, _hermitian_part
+from .states import CQState, Store, _hermitian_part
 
 # An assertion is a function store -> observable (numpy array, 0 <= M <= I).
 Assertion = Callable[[Store], np.ndarray]
@@ -97,21 +97,27 @@ def expect(state: CQState, assertion: Assertion) -> float:
 
 def implies(pre: Assertion, post: Assertion, states: List[CQState],
             tol: float = 1e-9) -> bool:
-    """Numerically check ``pre <= post`` on a sample of CQ states.
+    """Numerically check the pointwise Löwner order ``pre(store) <= post(store)``.
 
+    An assertion evaluates to a Hermitian operator ``Theta(store)``.  Here we
+    verify, on a sample of CQ states, that ``post(store) - pre(store)`` is
+    positive semidefinite for every sampled store -- the operator (Löwner) form
+    of ``pre <= post``.  This is a sound one-sided numerical test: ``diff`` is a
+    difference of Hermitian operators (hence Hermitian), so ``eigvalsh`` is a
+    valid spectrum computation and ``diff >= 0`` is exactly the asserted order.
     Full symbolic implication ``Theta <= wp(c, Psi)`` is undecidable in general;
-    here we verify the *inequality of expectations* on representative states,
-    which is what the verification pipeline effectively discharges for the
-    concrete problems in the paper.
+    this checks the operator inequality on representative states.
     """
     for s in states:
-        # Expectation of an assertion is linear in the state; to compare two
-        # assertions we evaluate them against each branch's density operator.
-        for store, rho in s.branches:
+        # The order is pointwise in the store, so every distinct branch store is
+        # a separate check point; the branch density operator is not needed for
+        # an operator (Löwner) inequality.
+        for store, _ in s.branches:
             ma = _hermitian_part(pre(store))
             mb = _hermitian_part(post(store))
             diff = mb - ma
-            ev = np.linalg.eigvalsh(_hermitian_part(diff @ rho))
-            if ev.min() < -tol * max(1.0, abs(dm_expect(rho, mb))):
+            ev = np.linalg.eigvalsh(diff)
+            scale = max(1.0, float(np.abs(ev).max()))
+            if ev.min() < -tol * scale:
                 return False
     return True

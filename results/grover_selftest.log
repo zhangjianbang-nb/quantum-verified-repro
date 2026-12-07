@@ -1,3 +1,5 @@
+# re-run 2026-12-07T13:47:04Z after post-review fixes
+<frozen runpy>:128: RuntimeWarning: 'algorithms.grover' found in sys.modules after import of package 'algorithms', but prior to execution of 'algorithms.grover'; this may result in unpredictable behaviour
 [grover] exact cases (N=4 k=1 j=1 ; N=8 k=2 j=1):
   PASS  N=4 k=1 j=1  triple_forward
   PASS  N=4 k=1 j=1  triple_via_wp_agrees

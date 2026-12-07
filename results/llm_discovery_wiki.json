@@ -1,0 +1,47 @@
+{
+  "spec": {
+    "n_qubits": 4,
+    "marked": [
+      3
+    ],
+    "threshold": 0.95,
+    "max_k": 8
+  },
+  "rounds": 1,
+  "final": {
+    "k": 3,
+    "p_marked": 0.9613189697265625,
+    "assertion_ok": true,
+    "queries": 2.9999999999999987,
+    "round": 1
+  },
+  "critic_audit": {
+    "agree": true,
+    "comment": "The proposer's sin²((2k+1)θ) values (0.472 for k=1, 0.908 for k=2, 0.9613 for k=3 with θ=arcsin(1/4), i.e. N=16) reproduce the verifier's assertion_ok=True and query count of 3, and since k=2 falls short of 0.95 while k=3 also coincides with the optimal ⌊π/(4θ)⌋=3 iterations, 3 is the cost-minimal choice."
+  },
+  "best_verified": {
+    "k": 3,
+    "p_marked": 0.9613189697265625,
+    "assertion_ok": true,
+    "queries": 2.9999999999999987,
+    "round": 1
+  },
+  "wiki": [
+    {
+      "round": 1,
+      "proposed": {
+        "k": 3,
+        "reason": "With θ = arcsin(1/4), the success probability sin²((2k+1)θ) is 0.472 for k=1 and 0.908 for k=2 (both below 0.95), while k=3 gives 0.961 ≥ 0.95, making 3 oracle queries the minimum."
+      },
+      "verifier": {
+        "k": 3,
+        "p_marked": 0.9613189697265625,
+        "assertion_ok": true,
+        "queries": 2.9999999999999987,
+        "round": 1
+      },
+      "wall_s": 24.6
+    }
+  ],
+  "wall_s": 44.1
+}

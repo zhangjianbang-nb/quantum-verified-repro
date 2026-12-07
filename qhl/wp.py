@@ -9,7 +9,7 @@ formalised as ``expect_wp``) is
     E[Delta |= wp(c, Psi)]  =  E[([[c]](Delta)) |= Psi]
 
 which immediately gives soundness and weakness of wp; both are exercised as
-property tests in ``tests/test_wp.py``.
+property tests in ``tests/test_core.py``.
 
 Rules (Figure S3, wp column):
 

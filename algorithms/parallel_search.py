@@ -65,7 +65,6 @@ def d_all_std(n_qubits: int, m: int, k: int) -> float:
 
 def solve_bbht_phi(tol: float = 1e-15) -> float:
     """Solve tan(phi) = 2 phi on (0, pi/2); returns phi* ~ 1.1656."""
-    lo, hi = 1e-12, math.pi / 2 - 1e-12
     f = lambda p: math.tan(p) - 2.0 * p
     # f is increasing near the root; bisection is safe on [1.0, 1.3]
     lo, hi = 1.0, 1.3
@@ -145,11 +144,15 @@ def r_gw(m: int, tol: float = 1e-14) -> float:
 
 def _stage_hit_prob(c: int, s: int) -> float:
     """Probability a stage at assumed count s finds a target in a block whose
-    remaining count is c:  sin^2((pi/2) sqrt(c/s))  (capped at 1)."""
+    remaining count is c:  sin^2((pi/2) sqrt(c/s)).
+
+    No cap is needed: sin^2 is bounded by 1 for any argument, so a
+    ``min(1.0, ...)`` here would be dead code.
+    """
     if c <= 0:
         return 0.0
     x = math.sqrt(c / s)
-    return min(1.0, math.sin(math.pi / 2.0 * x) ** 2)
+    return math.sin(math.pi / 2.0 * x) ** 2
 
 
 def _staircase_depth(t: int) -> float:
@@ -217,8 +220,9 @@ def gr0_expected_rounds(m: int, k: int, trials: int = 8000, seed: int = 42,
         for s in range(t, 0, -1):
             active = c > 0
             ratio = np.where(active, c / s, 0.0)
+            # sin^2 <= 1 on its own, so no cap is needed (same as in
+            # _stage_hit_prob above).
             p = np.sin(0.5 * math.pi * np.sqrt(ratio)) ** 2
-            np.minimum(p, 1.0, out=p)
             hits = rng.random(size=c.shape) < p
             c -= hits & active
             depth += 1.0 / math.sqrt(s)
@@ -389,7 +393,11 @@ def verify_find_all_headline(corner_gr0=None) -> dict:
       (b) the max 2-decimal ratio <= 3.2 (rounding-inflated bound)
       (c) 2.57 lies inside the rounding-consistency band formed by the
           Fig. S7a table endpoints (0.060/0.024 = 2.50) and the 2-decimal
-          corner grid (0.06/0.02 = 3.00)
+          corner grid (0.06/0.02 = 3.00).  Note this band is a property of
+          the paper's own printed values and holds by construction: it is a
+          consistency check of the paper, not of our model.  The check that
+          exercises our independently computed GR0 corner value is (d)
+          ``model_corner_ok``, which is the reproduction-relevant gate.
       (d) if our independently computed GR0 corner value is given, it
           divided by the paper's table verified corner (0.024) lies in
           [2.0, 3.0]
@@ -404,6 +412,9 @@ def verify_find_all_headline(corner_gr0=None) -> dict:
     best_ratio = ratios[best_cell]
     ok_argmax = best_cell[0] >= 512 and best_cell[1] >= 512
     ok_max = best_ratio <= 3.2
+    # Rounding-consistency band of the paper's own printed numbers (2.50 from
+    # the Fig. S7a table endpoints, 3.00 from the 2-decimal corner grid);
+    # trivially true by construction and NOT a test of our model.
     band_lo = 0.060 / 0.024   # Fig. S7a table endpoints
     band_hi = 0.06 / 0.02     # 2-decimal corner grid
     ok_band = band_lo <= 2.57 <= band_hi
@@ -473,7 +484,8 @@ def main() -> None:
     print(f"  argmax cell of 2dp ratio grid: {r6['argmax_cell']}  ratio = {r6['max_ratio_2dp']:.2f}")
     print(f"  argmax in corner region:       {'PASS' if r6['argmax_ok'] else 'FAIL'}")
     print(f"  max 2dp ratio <= 3.2:          {'PASS' if r6['max_ok'] else 'FAIL'}")
-    print(f"  2.57 in rounding band [{r6['table_endpoint_ratio']:.2f}, {r6['corner_grid_ratio']:.2f}]: "
+    print(f"  2.57 in rounding band [{r6['table_endpoint_ratio']:.2f}, {r6['corner_grid_ratio']:.2f}]"
+          f" (paper-internal consistency, holds by construction): "
           f"{'PASS' if r6['band_ok'] else 'FAIL'}")
     print(f"  our GR0 corner / 0.024 = {r6.get('model_corner_ratio', float('nan')):.3f} in [2.0, 3.0]: "
           f"{'PASS' if r6.get('model_corner_ok', False) else 'FAIL'}")

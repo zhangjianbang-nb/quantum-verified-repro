@@ -280,11 +280,25 @@ def main() -> None:
 
     rec = run_discovery()
 
+    # Persist the full wiki log (spec, per-round candidates + verifier
+    # verdicts, final solution, critic audit) so the demo output is
+    # auditable after the fact, not just in the console transcript.
+    results_dir = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "results")
+    os.makedirs(results_dir, exist_ok=True)
+    wiki_path = os.path.join(results_dir, "llm_discovery_wiki.json")
+    with open(wiki_path, "w") as f:
+        json.dump(rec, f, indent=2, ensure_ascii=False)
+    print(f"\nwiki log written to {wiki_path}")
+
     r1 = ok_self
     r2 = rec["final"] is not None and rec["final"]["assertion_ok"]
     r3 = rec["critic_audit"] is not None
     r4 = any(e.get("verifier") for e in rec["wiki"])
-    r5 = rec["rounds"] >= 1
+    # r5: the loop terminated properly -- either it produced a final solution
+    # (early exit on a verified candidate) or it consumed its full round
+    # budget.  ``rounds >= 1`` alone would be vacuously true.
+    r5 = rec["final"] is not None or rec["rounds"] >= MAX_ROUNDS
     print()
     print(f"r1 verifier self-check:        {r1}")
     print(f"r2 final solution verified:    {r2}")

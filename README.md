@@ -36,9 +36,11 @@ scripts/              fast/diagnostic entry points
   llm_discovery_demo.py  lightweight multi-agent discovery demo (paper Sec 1.2):
                       frozen spec -> Qwen4 proposer -> QHL verifier -> critic
                       audit -> wiki-style log of the best verified solution
-tests/test_core.py    32 assertions over the library and both algorithms
-results/              verification logs produced on an RTX 4090 workstation
+tests/test_core.py    33 assertions over the library and both algorithms
+results/              verification logs produced on an RTX 4090 workstation,
+                      incl. llm_discovery_wiki.json written by the demo
 paper_src/paper.pdf   the paper (for offline reference)
+agents/ experiments/  empty placeholders kept for future extensions
 ```
 
 ## Running
@@ -47,30 +49,39 @@ Requires Python 3.10+ and numpy only (no GPU needed; density-matrix checks at
 12 qubits are the heaviest part).
 
 ```bash
-PYTHONPATH=. python tests/test_core.py        # 32 assertions
+PYTHONPATH=. python tests/test_core.py        # 33 assertions
 PYTHONPATH=. python scripts/arcsin_fast.py    # classical spec + arithmetic
 PYTHONPATH=. python -m algorithms.arcsin      # full arcsin self-test
 PYTHONPATH=. python -m algorithms.grover      # Grover verification + WG convergence
 PYTHONPATH=. python -m algorithms.parallel_search  # Appendix E quantitative search
-PYTHONPATH=. python scripts/llm_discovery_demo.py  # multi-agent demo (needs the local Qwen4 server)
+PYTHONPATH=. python scripts/llm_discovery_demo.py  # multi-agent demo, see below
 ```
+
+The LLM demo is the only entry point with runtime dependencies beyond numpy:
+it talks to an OpenAI-compatible Qwen4 server at `http://127.0.0.1:8080` and
+reads the API key from `~/.qwen4_key` (never printed). Without that server it
+fails fast at the first request; everything else in the repo runs offline.
+On success it also writes the full per-round wiki log to
+`results/llm_discovery_wiki.json`.
 
 ## Verification evidence (RTX 4090, numpy 2.3.5)
 
 All numbers below come from actual runs; raw logs are in `results/`.
+Logs are timestamped at the top of each file (all re-run 2026-12-07 after the
+post-review fixes).
 
 | Check | Result | Log |
 |---|---|---|
-| Core library + algorithms unit tests | 32 passed, 0 failed | `results/test_core.log` |
-| arcsin classical spec (660 intervals, 16,777,217 grid points) | max err 1.134e-07 <= 1.2e-07 spec | `results/arcsin_full.log` |
+| Core library + algorithms unit tests | 33 passed, 0 failed | `results/test_core.log` |
+| arcsin classical spec (660 intervals, 16,777,217 grid points) | max err 1.134e-07 <= 1.25e-07 spec | `results/arcsin_full.log` |
 | arcsin direct arithmetic (all valid (y,b) inputs) | 144 inputs, 0 failures | `results/arcsin_full.log` |
 | arcsin wp / forward-semantics / wp-duality / clean-ancilla | all True (4 representative samples) | `results/arcsin_full.log` |
 | arcsin cost model vs Table S2 (9 checks) | all PASS; baseline/non-kickmix ratio 291.9 (paper: 290x) | `results/arcsin_full.log` |
 | Grover exact verification (incl. via-wp agreement) | all PASS | `results/grover_selftest.log` |
 | Weak-grover rate convergence to r_WG = 1/2 + 1/pi = 0.8183 | r_emp 0.9003 -> 0.8208 as N: 2^6 -> 2^16 | `results/grover_selftest.log` |
-| Parallel search: r_BBHT 0.878567, r_GW grid 0.9422 -> 0.9975, anchors 0.942/0.997 | all PASS (Eq. 8/9/10) | `results/parallel_search.log` |
+| Parallel search: r_BBHT 0.878567 (Eq. 8), r_WG 0.818310 (Eq. 9), r_GW grid (Eq. 10); Fig. S7b anchors 0.942/0.997 (2-decimal figure readings, not equations) | all PASS | `results/parallel_search.log` |
 | Find-Any headline: r_GW(1024)/r_WG = 1.2189 | paper: up to 1.22x, PASS | `results/parallel_search.log` |
-| Find-All headline: GR0 corner (1024,1024) = 0.0604 vs paper 0.06; ratio 2.516 vs 2.57 | in rounding band [2.50, 3.00], PASS | `results/parallel_search.log` |
+| Find-All headline: two separate gates -- (a) paper-internal rounding-consistency band ratio 2.57 in [2.50, 3.00], holds by construction (a check of the paper's printed numbers, not of our model); (b) reproduction gate `model_corner_ok`: our independently computed GR0 corner 0.0604 vs paper 0.06, ratio 2.516 in [2.0, 3.0] | both PASS | `results/parallel_search.log` |
 | LLM multi-agent discovery demo (Qwen4 proposer + QHL verifier + critic + wiki) | 5/5 assertions PASS; proposer found k=3 (P=0.9613 >= 0.95, 3 queries) in round 1; verifier self-check rejects k=2 (0.9084) and k=4 (0.5817) | `results/llm_discovery.log` |
 
 ## Honest disclosures
@@ -100,7 +111,7 @@ All numbers below come from actual runs; raw logs are in `results/`.
    verified-program grid (Fig. S8c) are read off the paper's 2-decimal figures;
    our Monte-Carlo GR0 model (independent Binomial block loads, descending
    1/sqrt(s) staircase, two-pass schedule) matches 13 of 14 sampled cells to
-   within 0.013, but cell (2, 1024) deviates by 0.056 (ours 0.786 vs paper
+   within 0.0132, but cell (2, 1024) deviates by 0.056 (ours 0.786 vs paper
    0.73). The paper's prose does not fully pin down the Pass-1 cap search in
    the m << k regime, so this cell is a model reading, not an exact check.
    The 2.57x headline's exact cell is not uniquely identifiable from the
@@ -120,5 +131,7 @@ All numbers below come from actual runs; raw logs are in `results/`.
 
 ## License
 
-The paper itself is arXiv open access. No license is asserted for the code
-here beyond the repository's default.
+The code in this repository is released under the MIT license (see
+[LICENSE](LICENSE)). The paper itself is arXiv open access and is included in
+`paper_src/` for offline reference only; its copyright remains with the
+authors.

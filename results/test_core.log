@@ -1,3 +1,4 @@
+# re-run 2026-12-07T13:44:08Z after post-review fixes
 [states]
   PASS  zero_state normalized
   PASS  density_matrix is a valid dm
@@ -8,7 +9,8 @@
   PASS  X|0><0|X == |1><1|
   PASS  embed_unitary is unitary
   PASS  embed X on qubit1 maps |00>->|10>
-  PASS  partial_trace of product == factor
+  PASS  partial_trace keep=[0] == qubit-0 factor (+)
+  PASS  partial_trace keep=[1] == qubit-1 factor (|1>)
 [semantics]
   PASS  initial trace == 1
   PASS  Grover preserves trace
@@ -36,4 +38,4 @@
   PASS  oracle cost model counts 1 query per iteration
   PASS  costed run consistent with interp (loop)
 
-TOTAL: 32 passed, 0 failed
+TOTAL: 33 passed, 0 failed

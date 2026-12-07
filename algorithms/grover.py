@@ -66,6 +66,12 @@ from qhl.wp import expect_wpEquality_holds, wp
 # The wp calculus for ``qwhile`` builds deeply nested closure chains (one level
 # per unrolling of the omega-CPO fixpoint).  Raise the recursion limit so long
 # unrollings do not overflow the default 1000-frame stack during verification.
+# NOTE: this is an *import side effect*: importing this module raises the
+# process-wide recursion limit for the whole interpreter.  It is a deliberate,
+# documented trade-off -- the qwhile wp verification needs the raised limit,
+# and it is only ever raised, never lowered, so unrelated code that fit within
+# the old 1000-frame stack is unaffected.  ``main()`` re-sets a lower limit
+# for the self-test runs.
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 30000))
 
 
@@ -389,6 +395,12 @@ def wg_simulate(n_qubits: int, marked: Sequence[int],
     dim = 1 << n_qubits
     marked_set = {int(x) for x in marked}
     if gamma is None:
+        # The paper's leading-order calibration kappa ~ 8 sqrt(k/N) can exceed
+        # 1 for dense marked sets (k/N large); it is then silently clamped to
+        # 0.999999 so that gamma stays well-defined (arccos(1) = 0 would give
+        # a degenerate, no-op weak measurement).  The clamp only binds outside
+        # the weak-measurement regime; the effective kappa is reported back in
+        # WGSimResult.kappa so the clamped value is never hidden.
         if use_paper_kappa:
             kap = min(paper_kappa(n_qubits, k), 0.999999)
             gamma = 0.5 * float(np.arccos(np.sqrt(kap)))

@@ -174,30 +174,43 @@ def partial_trace(rho: np.ndarray, keep: Sequence[int], n_qubits: int) -> np.nda
     """Trace out all qubits not in ``keep`` from an ``n_qubits``-qubit ``rho``.
 
     ``keep`` lists qubit indices (same convention as :func:`basis_state`) that
-    are retained; the result is the reduced density operator on those qubits,
-    ordered by the increasing qubit index given in ``keep``.
+    are retained; the result is the reduced density operator on those qubits.
+
+    Output convention: the result is a ``2**len(keep) x 2**len(keep)`` matrix
+    whose basis index is little-endian in ``keep`` -- bit ``j`` of the output
+    index is the j-th entry of ``keep`` in increasing qubit order, so
+    ``keep[0]`` is the least-significant bit.
+
+    Axis convention: ``rho.reshape([2] * (2 * n_qubits))`` is C-ordered, so
+    axis ``a`` corresponds to qubit ``n_qubits - 1 - a`` (qubit 0 is the last
+    axis / least-significant bit).  The permutation below therefore maps a
+    qubit number ``q`` to axis ``n_qubits - 1 - q``.
     """
     rho = np.asarray(rho, dtype=np.complex128)
     keep = sorted(keep)
     traced = [q for q in range(n_qubits) if q not in keep]
-    # Reshape to a tensor with 2*n_qubits axes: (keep_0.., traced_0.., keep'_0.., traced'_0..)
-    axes = list(range(n_qubits)) + list(range(n_qubits, 2 * n_qubits))
-    # We want output axes ordered: kept-bra, kept-ket after tracing.  Build a
-    # permutation that groups kept and traced axes together for einsum-style trace.
+    # Qubit q lives on axis n_qubits - 1 - q after the C-order reshape.
+    # keep_desc orders the kept qubits decreasingly so that, when the kept bra
+    # axes are C-order-flattened into the output row index, keep[0] (the last
+    # kept axis) lands on the least-significant bit.
+    keep_desc = keep[::-1]
+    keep_axes = [n_qubits - 1 - q for q in keep_desc]
+    traced_axes = [n_qubits - 1 - q for q in traced]
     t = rho.reshape([2] * (2 * n_qubits))
-    # Move traced axes to the end (both bra and ket copies), then trace pairwise.
-    perm = keep + traced + [k + n_qubits for k in keep] + [t_ + n_qubits for t_ in traced]
+    # Group kept and traced axes (bra copies then ket copies) so the einsum
+    # below can trace the traced bra/ket pairs: [keep_bra, traced_bra,
+    # keep_ket, traced_ket].  Bra axis a and ket axis a + n_qubits address the
+    # same qubit, so each traced qubit's bra/ket pair is contracted correctly.
+    perm = (keep_axes + traced_axes
+            + [a + n_qubits for a in keep_axes]
+            + [a + n_qubits for a in traced_axes])
     t = t.transpose(perm)
     dk = len(keep)
     dt = len(traced)
     # Now axes: [keep_bra(dk), traced_bra(dt), keep_ket(dk), traced_ket(dt)]
-    # Trace over the traced bra/ket pairs by summing diagonal.
-    idx = [slice(None)] * (2 * dk + 2 * dt)
-    result = None
-    # Use np.einsum-like contraction via repeated diagonal summation.
+    # Trace over the traced bra/ket pairs by summing the diagonal.
     t = t.reshape(2**dk, 2**dt, 2**dk, 2**dt)
-    result = np.einsum("abcb->ac", t)
-    return result
+    return np.einsum("abcb->ac", t)
 
 
 def embed_unitary(small: np.ndarray, n_qubits: int, target: Sequence[int]) -> np.ndarray:
@@ -214,16 +227,17 @@ def embed_unitary(small: np.ndarray, n_qubits: int, target: Sequence[int]) -> np
     full = np.zeros((dim, dim), dtype=np.complex128)
     # Build the full unitary by summing over basis states, mapping only target bits.
     target = list(target)
+    not_mask = ~_mask_of(target, n_qubits)   # bits outside the target set
     for i in range(dim):
         # Extract the target-bit value of basis state i.
         ti = 0
         for pos, q in enumerate(target):
             bit = (i >> q) & 1
             ti |= bit << (k - 1 - pos)
+        diff = i & not_mask                   # non-target bits of i (invariant in j)
         for j in range(dim):
             # Non-target bits of j must equal those of i for a non-zero matrix element.
-            diff = i & ~_mask_of(target, n_qubits)
-            if (j & ~_mask_of(target, n_qubits)) != diff:
+            if (j & not_mask) != diff:
                 continue
             tj = 0
             for pos, q in enumerate(target):

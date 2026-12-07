@@ -147,10 +147,16 @@ def _run_costed(program: QProg, delta: CQState, cm: CostModel,
     if isinstance(program, QIf):
         left_state = restrict(delta, program.guard, True)
         right_state = restrict(delta, program.guard, False)
-        c_left, _ = _run_costed(program.then_branch, left_state, cm, max_iter)
-        c_right, _ = _run_costed(program.else_branch, right_state, cm, max_iter)
-        # Re-run to obtain the actual post-state (cost already accounted).
-        final = interp(program, delta, max_iter)
+        c_left, left_final = _run_costed(program.then_branch, left_state, cm, max_iter)
+        c_right, right_final = _run_costed(program.else_branch, right_state, cm, max_iter)
+        # Merge the two arm finals in the same order that ``interp`` merges the
+        # QIf branches (then-branches first, then else-branches, see
+        # qhl.semantics._merge), so the costed post-state matches the plain
+        # post-state position-for-position -- which costed_run_consistent
+        # compares via zip.  Nested QIfs recurse with the same order, so no
+        # re-run of ``interp`` is needed.
+        final = CQState(delta.n_qubits,
+                        list(left_final.branches) + list(right_final.branches))
         return c_left + c_right, final
 
     if isinstance(program, QWhile):
